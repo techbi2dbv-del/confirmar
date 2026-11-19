@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- só a origem vai no Referer: os dados do link nunca saem daqui -->
+<meta name="referrer" content="origin">
+<title>Confirmar Morning Call</title>
+<!--
+  Página de confirmação do Morning Call (19/11/2026).
+  Por que existe: o link da mensagem do Slack decidia só de ser aberto, e um verificador de links aprovou sozinho em
+  19/11. Agora o link abre ESTA página e só o botão decide (robô abre link, não aperta botão).
+  Como funciona: os dados assinados chegam na URL (d, a, t, e, l, s). O botão envia um formulário (POST) para a função
+  marketing-morning-call do DBVAPP, que confere a assinatura e decide. Aqui não há segredo nenhum.
+  Fonte: DBVAPP, docs/marketing/morning-call-confirmar/index.html (publicada no GitHub Pages; ver LEIA-ME.md ao lado).
+-->
+<style>
+  :root { --fundo:#f3f5f3; --cartao:#ffffff; --tinta:#17231f; --suave:#5b6a63; --borda:#d9e0db;
+          --ok:#1f6b4a; --ok-tinta:#ffffff; --nao:#a23a2c; --aviso:#8a6a1f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fundo:#101714; --cartao:#18221e; --tinta:#eef2ef; --suave:#a3b0a9; --borda:#2b3833;
+            --ok:#3f9a70; --ok-tinta:#0c1512; --nao:#d46a5a; --aviso:#d0aa55; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px;
+         background:var(--fundo); color:var(--tinta);
+         font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { width:100%; max-width:420px; background:var(--cartao); border:1px solid var(--borda); border-radius:14px;
+         padding:24px 20px; }
+  .rotulo { font-size:13px; color:var(--suave); letter-spacing:.04em; text-transform:uppercase; margin:0 0 6px; }
+  h1 { font-size:22px; line-height:1.25; margin:0 0 6px; }
+  p { margin:0 0 14px; color:var(--suave); }
+  .teste { color:var(--aviso); font-weight:600; }
+  label { display:block; font-size:14px; font-weight:600; margin:18px 0 6px; }
+  input[type=text] { width:100%; font:inherit; padding:12px; border-radius:10px; border:1px solid var(--borda);
+         background:var(--fundo); color:var(--tinta); }
+  input[type=text]:focus { outline:2px solid var(--ok); outline-offset:1px; }
+  button { width:100%; margin-top:16px; font:inherit; font-weight:700; padding:14px; border:0; border-radius:10px;
+         cursor:pointer; background:var(--ok); color:var(--ok-tinta); }
+  button.barrar { background:var(--nao); color:#fff; }
+  button:disabled { opacity:.55; cursor:default; }
+  .nota { font-size:13px; margin:14px 0 0; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <p class="rotulo">Morning Call</p>
+
+  <section id="pedido" hidden>
+    <h1 id="titulo"></h1>
+    <p id="explica"></p>
+    <p id="teste" class="teste" hidden>Teste: nada vai para o Instagram.</p>
+    <form id="form" method="post">
+      <label for="quem">Seu nome</label>
+      <input id="quem" name="quem" type="text" required minlength="2" maxlength="40" autocomplete="given-name"
+             placeholder="Quem está decidindo">
+      <button id="botao" type="submit"></button>
+    </form>
+    <p class="nota">Nada acontece até você apertar o botão. O link vale até <span id="ate"></span>.</p>
+  </section>
+
+  <section id="aviso" hidden>
+    <h1 id="aviso-titulo"></h1>
+    <p id="aviso-texto"></p>
+  </section>
+
+  <noscript><h1>Ative o JavaScript</h1><p>Esta página precisa dele para ler o link da mensagem.</p></noscript>
+</main>
+<script>
+(function () {
+  // Função do DBVAPP que confere a assinatura e decide. Endereço público (o mesmo dos links); não é segredo.
+  var FUNCAO = "https://jsuqfgskzgkpovjmfxhg.supabase.co/functions/v1/marketing-morning-call";
+  var q = new URLSearchParams(location.search);
+  var d = q.get("d") || "", a = q.get("a") || "", t = q.get("t") || "",
+      e = q.get("e") || "", l = q.get("l") || "", s = q.get("s") || "";
+  function el(id) { return document.getElementById(id); }
+  function avisar(titulo, texto) {
+    el("aviso-titulo").textContent = titulo; el("aviso-texto").textContent = texto;
+    el("aviso").hidden = false; el("pedido").hidden = true;
+  }
+  var valido = /^\d{4}-\d{2}-\d{2}$/.test(d) && (a === "aprovar" || a === "barrar") && (t === "0" || t === "1") &&
+               /^\d{9,11}$/.test(e) && /^\d{9,11}$/.test(l) && /^[A-Za-z0-9_-]{43}$/.test(s);
+  if (!valido) {
+    avisar("Link incompleto", "Abra pelo link da mensagem do Morning Call no Slack.");
+    return;
+  }
+  var hora = function (seg) {
+    return new Date(Number(seg) * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+  };
+  if (Date.now() / 1000 > Number(e)) {
+    avisar("Este link expirou", "A decisão do Morning Call valia até " + hora(e) + ".");
+    return;
+  }
+  var dia = d.slice(8, 10) + "/" + d.slice(5, 7);
+  var aprovar = a === "aprovar";
+  el("titulo").textContent = aprovar ? "Aprovar o Morning Call de " + dia + "?" : "Barrar o Morning Call de " + dia + "?";
+  el("explica").textContent = aprovar
+    ? "Ao confirmar, o story é agendado no Instagram."
+    : "Ao confirmar, o Morning Call não sai hoje. Se já estava agendado, o agendamento é cancelado.";
+  el("botao").textContent = aprovar ? "Aprovar e agendar" : "Barrar";
+  if (!aprovar) el("botao").className = "barrar";
+  el("teste").hidden = t !== "1";
+  el("ate").textContent = hora(e);
+  // só os seis campos conhecidos seguem para a função
+  var envio = new URLSearchParams({ d: d, a: a, t: t, e: e, l: l, s: s });
+  el("form").action = FUNCAO + "?" + envio.toString();
+  try { var salvo = localStorage.getItem("mc-quem"); if (salvo) el("quem").value = salvo; } catch (_) {}
+  el("form").addEventListener("submit", function () {
+    try { localStorage.setItem("mc-quem", el("quem").value.trim()); } catch (_) {}
+    el("botao").disabled = true; el("botao").textContent = "Enviando…";
+  });
+  // voltar pelo histórico do navegador reabilita o botão (a função não decide duas vezes)
+  window.addEventListener("pageshow", function (ev) {
+    if (ev.persisted) { el("botao").disabled = false; el("botao").textContent = aprovar ? "Aprovar e agendar" : "Barrar"; }
+  });
+  el("pedido").hidden = false;
+})();
+</script>
+</body>
+</html>
