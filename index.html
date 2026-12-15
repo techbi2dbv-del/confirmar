@@ -35,7 +35,9 @@
   label { display:block; font-size:14px; font-weight:600; margin:18px 0 6px; }
   input[type=text] { width:100%; font:inherit; padding:12px; border-radius:10px; border:1px solid var(--borda);
          background:var(--fundo); color:var(--tinta); }
-  input[type=text]:focus { outline:2px solid var(--ok); outline-offset:1px; }
+  input[type=text]:focus, textarea:focus { outline:2px solid var(--ok); outline-offset:1px; }
+  textarea { width:100%; min-height:120px; resize:vertical; font:inherit; padding:12px; border-radius:10px;
+         border:1px solid var(--borda); background:var(--fundo); color:var(--tinta); }
   button { width:100%; margin-top:16px; font:inherit; font-weight:700; padding:14px; border:0; border-radius:10px;
          cursor:pointer; background:var(--ok); color:var(--ok-tinta); }
   button.barrar { background:var(--nao); color:#fff; }
@@ -56,7 +58,7 @@
       <label for="quem">Seu nome</label>
       <input id="quem" name="quem" type="text" required minlength="2" maxlength="40" autocomplete="given-name"
              placeholder="Quem está decidindo">
-      <button id="botao" type="submit"></button>
+      <div id=
     </form>
     <p class="nota">Nada acontece até você apertar o botão. O link vale até <span id="ate"></span>.</p>
   </section>
@@ -80,7 +82,7 @@
     el("aviso-titulo").textContent = titulo; el("aviso-texto").textContent = texto;
     el("aviso").hidden = false; el("pedido").hidden = true;
   }
-  var valido = /^\d{4}-\d{2}-\d{2}$/.test(d) && (a === "aprovar" || a === "barrar") && (t === "0" || t === "1") &&
+  var valido = /^\d{4}-\d{2}-\d{2}$/.test(d) && (a === "aprovar" || a === "barrar" || a === "ajustar") && (t === "0" || t === "1") &&
                /^\d{9,11}$/.test(e) && /^\d{9,11}$/.test(l) && /^[A-Za-z0-9_-]{43}$/.test(s);
   if (!valido) {
     avisar("Link incompleto", "Abra pelo link da mensagem do Morning Call no Slack.");
@@ -90,17 +92,25 @@
     return new Date(Number(seg) * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
   };
   if (Date.now() / 1000 > Number(e)) {
-    avisar("Este link expirou", "A decisão do Morning Call valia até " + hora(e) + ".");
+    avisar("Este link expirou", (a === "ajustar" ? "O pedido de ajuste valia até " : "A decisão do Morning Call valia até ") + hora(e) + ".");
     return;
   }
   var dia = d.slice(8, 10) + "/" + d.slice(5, 7);
-  var aprovar = a === "aprovar";
+  var aprovar = a === "aprovar", ajustar = a === "ajustar";
   el("titulo").textContent = aprovar ? "Aprovar o Morning Call de " + dia + "?" : "Barrar o Morning Call de " + dia + "?";
   el("explica").textContent = aprovar
     ? "Ao confirmar, o story é agendado no Instagram."
     : "Ao confirmar, o Morning Call não sai hoje. Se já estava agendado, o agendamento é cancelado.";
   el("botao").textContent = aprovar ? "Aprovar e agendar" : "Barrar";
   if (!aprovar) el("botao").className = "barrar";
+  // 15/12/2026: pedido de ajuste no áudio do podcast (só texto; a automação refaz e manda de novo no Slack)
+  if (ajustar) {
+    el("titulo").textContent = "Ajustar o áudio do Morning Call de " + dia;
+    el("explica").textContent = "Escreva o que mudar. O áudio novo chega no seu privado do Slack em uns 10 minutos.";
+    el("botao").textContent = "Pedir ajuste"; el("botao").className = "";
+    el("campo-pedido").hidden = false; el("pedido-texto").required = true;
+    el("teste").textContent = "Teste: o áudio novo vai só para o privado do João.";
+  }
   el("teste").hidden = t !== "1";
   el("ate").textContent = hora(e);
   // só os seis campos conhecidos seguem para a função
@@ -113,7 +123,7 @@
   });
   // voltar pelo histórico do navegador reabilita o botão (a função não decide duas vezes)
   window.addEventListener("pageshow", function (ev) {
-    if (ev.persisted) { el("botao").disabled = false; el("botao").textContent = aprovar ? "Aprovar e agendar" : "Barrar"; }
+    if (ev.persisted) { el("botao").disabled = false; el("botao").textContent = ajustar ? "Pedir ajuste" : aprovar ? "Aprovar e agendar" : "Barrar"; }
   });
   el("pedido").hidden = false;
 })();
