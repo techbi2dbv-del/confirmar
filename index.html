@@ -58,7 +58,12 @@
       <label for="quem">Seu nome</label>
       <input id="quem" name="quem" type="text" required minlength="2" maxlength="40" autocomplete="given-name"
              placeholder="Quem está decidindo">
-      <div id=
+      <div id="campo-pedido" hidden>
+        <label for="pedido-texto">O que mudar no áudio</label>
+        <textarea id="pedido-texto" name="pedido" maxlength="600"
+                  placeholder="Ex.: troca o destaque do dólar pelo petróleo; fala mais devagar no fim"></textarea>
+      </div>
+      <button id="botao" type="submit"></button>
     </form>
     <p class="nota">Nada acontece até você apertar o botão. O link vale até <span id="ate"></span>.</p>
   </section>
