@@ -81,13 +81,14 @@
   var FUNCAO = "https://jsuqfgskzgkpovjmfxhg.supabase.co/functions/v1/marketing-morning-call";
   var q = new URLSearchParams(location.search);
   var d = q.get("d") || "", a = q.get("a") || "", t = q.get("t") || "",
-      e = q.get("e") || "", l = q.get("l") || "", s = q.get("s") || "";
+      e = q.get("e") || "", l = q.get("l") || "", s = q.get("s") || "", x = q.get("x") || "";
+  var extra = a === "aprovar_extra" || a === "barrar_extra";
   function el(id) { return document.getElementById(id); }
   function avisar(titulo, texto) {
     el("aviso-titulo").textContent = titulo; el("aviso-texto").textContent = texto;
     el("aviso").hidden = false; el("pedido").hidden = true;
   }
-  var valido = /^\d{4}-\d{2}-\d{2}$/.test(d) && (a === "aprovar" || a === "barrar" || a === "ajustar") && (t === "0" || t === "1") &&
+  var valido = /^\d{4}-\d{2}-\d{2}$/.test(d) && (a === "aprovar" || a === "barrar" || a === "ajustar" || (extra && /^[a-z0-9][a-z0-9-]{0,59}$/.test(x))) && (t === "0" || t === "1") &&
                /^\d{9,11}$/.test(e) && /^\d{9,11}$/.test(l) && /^[A-Za-z0-9_-]{43}$/.test(s);
   if (!valido) {
     avisar("Link incompleto", "Abra pelo link da mensagem do Morning Call no Slack.");
@@ -101,7 +102,7 @@
     return;
   }
   var dia = d.slice(8, 10) + "/" + d.slice(5, 7);
-  var aprovar = a === "aprovar", ajustar = a === "ajustar";
+  var aprovar = a === "aprovar" || a === "aprovar_extra", ajustar = a === "ajustar";
   el("titulo").textContent = aprovar ? "Aprovar o Morning Call de " + dia + "?" : "Barrar o Morning Call de " + dia + "?";
   el("explica").textContent = aprovar
     ? "Ao confirmar, o story é agendado no Instagram."
@@ -116,10 +117,20 @@
     el("campo-pedido").hidden = false; el("pedido-texto").required = true;
     el("teste").textContent = "Teste: o áudio novo vai só para o privado do João.";
   }
+  // 15/12/2026: peça extra do dia (flyer de data comemorativa ou story de aniversário)
+  if (extra) {
+    el("titulo").textContent = aprovar ? "Aprovar a peça de " + dia + "?" : "Barrar a peça de " + dia + "?";
+    el("explica").textContent = aprovar
+      ? "Ao confirmar, a imagem é agendada no Instagram (09:00, ou em 4 minutos se já passou)."
+      : "Ao confirmar, a peça não sai. Se já estava agendada, o agendamento é cancelado.";
+    el("botao").textContent = aprovar ? "Aprovar e publicar" : "Barrar";
+  }
+
   el("teste").hidden = t !== "1";
   el("ate").textContent = hora(e);
   // só os seis campos conhecidos seguem para a função
   var envio = new URLSearchParams({ d: d, a: a, t: t, e: e, l: l, s: s });
+  if (extra) envio.set("x", x);
   el("form").action = FUNCAO + "?" + envio.toString();
   try { var salvo = localStorage.getItem("mc-quem"); if (salvo) el("quem").value = salvo; } catch (_) {}
   el("form").addEventListener("submit", function () {
@@ -128,7 +139,7 @@
   });
   // voltar pelo histórico do navegador reabilita o botão (a função não decide duas vezes)
   window.addEventListener("pageshow", function (ev) {
-    if (ev.persisted) { el("botao").disabled = false; el("botao").textContent = ajustar ? "Pedir ajuste" : aprovar ? "Aprovar e agendar" : "Barrar"; }
+    if (ev.persisted) { el("botao").disabled = false; el("botao").textContent = ajustar ? "Pedir ajuste" : extra && aprovar ? "Aprovar e publicar" : aprovar ? "Aprovar e agendar" : "Barrar"; }
   });
   el("pedido").hidden = false;
 })();
